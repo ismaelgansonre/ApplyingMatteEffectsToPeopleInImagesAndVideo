@@ -98,6 +98,9 @@ currentCIImage = blendFilter.outputImage?.oriented(.left)
 ```
 
 [1]:	https://developer.apple.com/documentation/vision/vngeneratepersonsegmentationrequest "A link to the documentation for VNGeneratePersonSegmentationRequest."
+
+
+
 [2]:	https://developer.apple.com/documentation/vision/vndetectfacerectanglesrequest "A link to the documentation for VNDetectFaceRectanglesRequest."
 [3]:	https://developer.apple.com/documentation/vision/vngeneratepersonsegmentationrequest "A link to the documentation for VNGeneratePersonSegmentationRequest."
 [4]:	https://developer.apple.com/documentation/vision/vnfaceobservation/2980939-roll "A link to the documentation for the roll angle of the detected face."
