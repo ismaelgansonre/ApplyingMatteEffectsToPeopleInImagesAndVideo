@@ -28,13 +28,13 @@ extension ViewController {
     
     func setupCaptureSession() {
         
-        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .front) else {
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: currentCameraPosition) else {
             fatalError("Error getting AVCaptureDevice.")
         }
         guard let input = try? AVCaptureDeviceInput(device: device) else {
             fatalError("Error getting AVCaptureDeviceInput")
         }
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+        sessionQueue.async { [weak self] in
             guard let self = self else { return }
             self.session = AVCaptureSession()
             self.session?.sessionPreset = .high
@@ -42,11 +42,53 @@ extension ViewController {
             
             let output = AVCaptureVideoDataOutput()
             output.alwaysDiscardsLateVideoFrames = true
-            output.setSampleBufferDelegate(self, queue: .main)
+            output.setSampleBufferDelegate(self, queue: self.videoProcessingQueue)
             
             self.session?.addOutput(output)
             output.connections.first?.videoOrientation = .portrait
             self.session?.startRunning()
+        }
+    }
+    
+    func switchCameraInput() {
+        guard let session = session else { return }
+        let targetPosition = currentCameraPosition
+        
+        sessionQueue.async {
+            session.beginConfiguration()
+            defer { session.commitConfiguration() }
+            
+            // Remove existing input
+            if let currentInput = session.inputs.first as? AVCaptureDeviceInput {
+                session.removeInput(currentInput)
+            }
+            
+            // Get new device
+            guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: targetPosition) else {
+                print("Error getting AVCaptureDevice.")
+                return
+            }
+            
+            // Add new input
+            guard let newInput = try? AVCaptureDeviceInput(device: device) else {
+                print("Error getting AVCaptureDeviceInput")
+                return
+            }
+            
+            if session.canAddInput(newInput) {
+                session.addInput(newInput)
+            }
+            
+            // Update connection properties
+            if let output = session.outputs.first as? AVCaptureVideoDataOutput,
+               let connection = output.connections.first {
+                if connection.isVideoOrientationSupported {
+                    connection.videoOrientation = .portrait
+                }
+                if connection.isVideoMirroringSupported {
+                    connection.isVideoMirrored = (targetPosition == .front)
+                }
+            }
         }
     }
 }

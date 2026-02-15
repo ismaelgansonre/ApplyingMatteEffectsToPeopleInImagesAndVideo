@@ -68,21 +68,44 @@ var maskImage = CIImage(cvPixelBuffer: maskPixelBuffer)
 // Scale the mask image to fit the bounds of the video frame.
 let scaleX = originalImage.extent.width / maskImage.extent.width
 let scaleY = originalImage.extent.height / maskImage.extent.height
-maskImage = maskImage.transformed(by: .init(scaleX: scaleX, y: scaleY))
+maskImage = maskImage.transformed(by: CGAffineTransform(scaleX: scaleX, y: scaleY))
 
-// Define RGB vectors for CIColorMatrix filter.
-let vectors = [
-    "inputRVector": CIVector(x: 0, y: 0, z: 0, w: colors.red),
-    "inputGVector": CIVector(x: 0, y: 0, z: 0, w: colors.green),
-    "inputBVector": CIVector(x: 0, y: 0, z: 0, w: colors.blue)
-]
+var backgroundImage: CIImage?
 
-// Create a colored background image.
-let backgroundImage = maskImage.applyingFilter("CIColorMatrix",
-                                               parameters: vectors)
+// Select the background based on the current mode.
+switch currentBackgroundMode {
+case .colors:
+    // Generate dynamic colors based on face pose.
+    if let colors = colors {
+        let vectors = [
+            "inputRVector": CIVector(x: 0, y: 0, z: 0, w: colors.red),
+            "inputGVector": CIVector(x: 0, y: 0, z: 0, w: colors.green),
+            "inputBVector": CIVector(x: 0, y: 0, z: 0, w: colors.blue)
+        ]
+        backgroundImage = maskImage.applyingFilter("CIColorMatrix", parameters: vectors)
+    } else {
+         backgroundImage = CIImage(color: .black).cropped(to: originalImage.extent)
+    }
+    
+case .green:
+    // Use a solid green background.
+    backgroundImage = CIImage(color: .green).cropped(to: originalImage.extent)
+    
+case .image:
+    // Use a user-selected image.
+    if let bg = self.backgroundImage {
+         let scaleX = originalImage.extent.width / bg.extent.width
+         let scaleY = originalImage.extent.height / bg.extent.height
+         backgroundImage = bg.transformed(by: CGAffineTransform(scaleX: scaleX, y: scaleY))
+    }
+    
+case .video:
+    // Use a user-selected video frame.
+    // ... video frame extraction logic ...
+}
 ```
 
-The app then scales the mask image to fit the bounds of the captured video frame, and dynamically generates a background image using a `CIColorMatrix` filter.
+The app handles different background types (solid colors, images, videos) by scaling them to fit the original video frame.
 
 It blends the images and sets the result as the current image, which causes the view to render it on screen.
 
@@ -96,6 +119,29 @@ blendFilter.maskImage = maskImage
 // Set the new, blended image as current.
 currentCIImage = blendFilter.outputImage?.oriented(.left)
 ```
+
+## Additional Features
+
+The application now includes several enhanced features for a better user experience:
+
+### Background Replacement Modes
+You can switch between different background modes using the segmented control at the bottom of the screen:
+- **Colors**: The original mode where the background color changes dynamically based on your head movement (roll, pitch, yaw).
+- **Green**: Replaces the background with a solid green screen, useful for further post-processing.
+- **Image**: Allows you to pick a custom image from your Photo Library to use as the background.
+- **Video**: Allows you to pick a custom video from your Photo Library to loop as the background.
+
+To select a custom image or video, switch to the respective mode and tap the **Pick Media** button (photo icon) that appears.
+
+### Video Recording
+You can record the output of the effect, including the replaced background and the segmented person.
+- Tap the **Record** button (red circle) at the bottom to start recording.
+- Tap the button again (stop icon) to stop recording.
+- The recorded video is automatically saved to your **Photos** library.
+
+### Performance Improvements
+- **Multithreading**: Video processing and Session configuration are offloaded to dedicated serial background queues to ensure the UI remains responsive and to prevent dropped frames.
+
 
 [1]:	https://developer.apple.com/documentation/vision/vngeneratepersonsegmentationrequest "A link to the documentation for VNGeneratePersonSegmentationRequest."
 

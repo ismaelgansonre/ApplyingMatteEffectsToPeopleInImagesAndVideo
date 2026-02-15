@@ -22,6 +22,10 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>The app uses the camera to demonstrate Vision framework technology.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>The app saves recorded videos to your library.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>The app needs to access your library to select background images or videos.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
